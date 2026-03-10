@@ -1,0 +1,354 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  FileText, 
+  Download, 
+  User, 
+  Target, 
+  Calendar, 
+  CreditCard, 
+  DollarSign, 
+  Trophy,
+  Mail,
+  Phone,
+  Hash
+} from 'lucide-react';
+
+const App = () => {
+  const [receiptData, setReceiptData] = useState({
+    studentName: "Sagar Bhosale",
+    coach: "Fabio Roque",
+    academy: "Roque’s Tennis Academy",
+    coachPhone: "510-575-5596",
+    service: "Package of Tennis Lessons",
+    amount: "1,000.00",
+    paymentMethod: "Venmo",
+    transactionId: "", // Optional field
+    date: "March 3, 2026",
+    customMessage: "Thank you for your commitment and dedication to improving your tennis game. I look forward to continuing our training sessions."
+  });
+
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [libsReady, setLibsReady] = useState(false);
+  const receiptRef = useRef(null);
+
+  useEffect(() => {
+    const loadScript = (src) => {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    };
+
+    Promise.all([
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+    ]).then(() => {
+      setLibsReady(true);
+    }).catch(err => {
+      console.error("Failed to load PDF libraries", err);
+    });
+  }, []);
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setReceiptData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const generatePDF = async () => {
+    if (!libsReady) return;
+
+    setIsGenerating(true);
+    const element = receiptRef.current;
+    
+    try {
+      const canvas = await window.html2canvas(element, {
+        scale: 3,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`Receipt_${receiptData.studentName.replace(/\s+/g, '_')}.pdf`);
+    } catch (error) {
+      console.error("PDF Generation failed", error);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8 font-sans text-slate-900">
+      <div className="max-w-6xl mx-auto">
+        <header className="mb-8 text-center">
+          <h1 className="text-3xl font-bold text-slate-900 flex items-center justify-center gap-2">
+            <Trophy className="text-blue-600" />
+            Tennis Receipt Generator
+          </h1>
+          <p className="text-slate-500 mt-2">Generate professional PDF receipts for coaching services.</p>
+        </header>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+          
+          {/* Form Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-4">
+              <FileText className="text-blue-500" size={20} />
+              <h2 className="text-lg font-semibold text-slate-800">Receipt Details</h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Student Name</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="studentName"
+                    value={receiptData.studentName}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Coach Name</label>
+                <div className="relative">
+                  <Target className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="coach"
+                    value={receiptData.coach}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Coach Phone</label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="coachPhone"
+                    value={receiptData.coachPhone}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Academy Name</label>
+                <input 
+                  name="academy"
+                  value={receiptData.academy}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Service Description</label>
+                <input 
+                  name="service"
+                  value={receiptData.service}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Amount Paid ($)</label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="amount"
+                    value={receiptData.amount}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Payment Method</label>
+                <div className="relative">
+                  <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="paymentMethod"
+                    value={receiptData.paymentMethod}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Transaction ID (Optional)</label>
+                <div className="relative">
+                  <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="transactionId"
+                    placeholder="e.g. VENMO-12345"
+                    value={receiptData.transactionId}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Date of Payment</label>
+                <div className="relative">
+                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                  <input 
+                    name="date"
+                    value={receiptData.date}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1 md:col-span-2">
+                <label className="text-xs font-medium text-slate-500 uppercase tracking-wider">Custom Message</label>
+                <textarea 
+                  name="customMessage"
+                  value={receiptData.customMessage}
+                  onChange={handleInputChange}
+                  rows={3}
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none"
+                />
+              </div>
+            </div>
+
+            <button 
+              onClick={generatePDF}
+              disabled={isGenerating || !libsReady}
+              className={`w-full py-4 rounded-xl font-bold text-white shadow-lg flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                isGenerating || !libsReady ? 'bg-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'
+              }`}
+            >
+              {!libsReady ? (
+                "Initializing..."
+              ) : isGenerating ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                  Generating PDF...
+                </>
+              ) : (
+                <>
+                  <Download size={20} />
+                  Generate Receipt
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Preview Section */}
+          <div className="sticky top-8">
+            <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2 px-2">
+              <Mail size={16} /> Live Preview
+            </h3>
+            
+            <div 
+              ref={receiptRef}
+              className="bg-white shadow-2xl rounded-sm border border-slate-100 p-12 text-slate-800 leading-relaxed min-h-[700px] flex flex-col"
+              style={{ width: '100%', maxWidth: '210mm', margin: '0 auto' }}
+            >
+              <div className="mb-10 text-right">
+                <h4 className="text-3xl font-serif text-slate-900 mb-1">{receiptData.academy}</h4>
+                <p className="text-sm text-slate-500 italic">Professional Coaching Receipt</p>
+              </div>
+
+              <div className="mb-8">
+                <p className="mb-4 text-lg">Dear <span className="font-semibold">{receiptData.studentName}</span>,</p>
+                <p className="text-slate-700">This serves as an official receipt for payment received for tennis coaching services.</p>
+              </div>
+
+              <div className="space-y-3 bg-slate-50/50 border-y border-slate-100 py-8 px-6 mb-8">
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Student Name:</span>
+                  <span className="font-medium">{receiptData.studentName}</span>
+                </div>
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Coach:</span>
+                  <span className="font-medium">{receiptData.coach}</span>
+                </div>
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Academy:</span>
+                  <span className="font-medium">{receiptData.academy}</span>
+                </div>
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Service:</span>
+                  <span className="font-medium">{receiptData.service}</span>
+                </div>
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Amount Paid:</span>
+                  <span className="font-bold text-blue-700 text-xl">${receiptData.amount}</span>
+                </div>
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Payment Method:</span>
+                  <span className="font-medium">{receiptData.paymentMethod}</span>
+                </div>
+                {receiptData.transactionId && (
+                  <div className="grid grid-cols-2">
+                    <span className="text-slate-500">Transaction ID:</span>
+                    <span className="font-medium text-slate-600">{receiptData.transactionId}</span>
+                  </div>
+                )}
+                <div className="grid grid-cols-2">
+                  <span className="text-slate-500">Date of Payment:</span>
+                  <span className="font-medium">{receiptData.date}</span>
+                </div>
+              </div>
+
+              <div className="mb-12">
+                <p className="text-slate-700 italic border-l-4 border-slate-200 pl-4">
+                  "{receiptData.customMessage}"
+                </p>
+              </div>
+
+              <div className="mt-auto pt-8 border-t border-slate-100 grid grid-cols-2 items-end">
+                <div>
+                  <p className="mb-1 text-slate-500">Best regards,</p>
+                  <p className="font-bold text-xl text-slate-900 leading-tight">{receiptData.coach}</p>
+                  <p className="text-slate-500 text-sm">Tennis Coach</p>
+                  <p className="text-slate-600 text-sm font-medium mt-1">{receiptData.coachPhone}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-slate-400 text-xs uppercase tracking-widest">{receiptData.academy}</p>
+                </div>
+              </div>
+              
+              <div className="mt-12 text-center text-[10px] text-slate-300 uppercase tracking-[0.2em]">
+                Transaction Verified • {receiptData.date}
+              </div>
+            </div>
+            
+            <p className="text-center text-xs text-slate-400 mt-4 italic">
+              * The PDF will generate as a professional document without editing tools shown.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
